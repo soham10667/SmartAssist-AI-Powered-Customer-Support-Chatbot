@@ -1,0 +1,2 @@
+"""SmartAssist test suite."""
+

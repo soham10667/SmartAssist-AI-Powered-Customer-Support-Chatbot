@@ -1,0 +1,2 @@
+"""SmartAssist backend package."""
+

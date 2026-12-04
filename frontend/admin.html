@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartAssist – Admin Console</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark">SA</span>
+        <span>SmartAssist</span>
+      </a>
+      <nav class="nav-links">
+        <a href="/" class="nav-link">Chat</a>
+        <a href="/admin.html" class="nav-link active">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="admin-header-bar">
+      <div>
+        <h1 style="font-size: 1.4rem;">Admin Console</h1>
+        <p style="font-size: 0.85rem; color: var(--text-secondary);">
+          Manage knowledge base articles, review escalations, inspect logs, and monitor feedback.
+        </p>
+      </div>
+
+      <form id="admin-key-form" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+        <input
+          type="password"
+          id="admin-key-input"
+          class="form-control"
+          style="width: 220px;"
+          placeholder="Enter Admin Key"
+          required
+        />
+        <button type="submit" class="btn btn-primary btn-sm" id="unlock-admin-btn">Unlock</button>
+        <button type="button" class="btn btn-secondary btn-sm hidden" id="refresh-dashboard-btn">Refresh</button>
+        <button type="button" class="btn btn-danger btn-sm hidden" id="lock-admin-btn">Lock</button>
+      </form>
+    </div>
+
+    <div class="error-banner hidden" id="admin-error"></div>
+
+    <section id="admin-locked-notice" class="panel-card">
+      <p style="color: var(--text-secondary); font-size: 0.92rem;">
+        Enter your configured <code>ADMIN_PASSWORD</code> key above and click <strong>Unlock</strong> to manage knowledge base articles, view analytics, review escalations, and inspect conversation logs.
+        <br /><small style="color: var(--text-muted);">Local default key in <code>.env</code>: <code>ChangeMe123!</code></small>
+      </p>
+    </section>
+
+    <section id="dashboard-view" class="hidden">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="overview">Analytics &amp; Feedback</button>
+        <button class="tab-btn" data-tab="knowledge">Knowledge Base</button>
+        <button class="tab-btn" data-tab="escalations">Escalations</button>
+        <button class="tab-btn" data-tab="conversations">Conversation Logs</button>
+      </div>
+
+      <!-- Tab 1: Analytics & Feedback -->
+      <div id="tab-overview" class="tab-pane">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Conversations</div>
+            <div class="kpi-value" id="kpi-conversations">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">User Queries</div>
+            <div class="kpi-value" id="kpi-queries">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Escalated / Pending</div>
+            <div class="kpi-value" id="kpi-escalations">0 / 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Satisfaction / Latency</div>
+            <div class="kpi-value" id="kpi-satisfaction">0%</div>
+            <div style="font-size: 0.78rem; color: var(--text-muted);" id="kpi-latency">0 ms avg</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Intent Distribution</h3>
+            <span class="badge badge-blue" id="kb-count-badge">0 active articles</span>
+          </div>
+          <div id="intent-chart"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Recent User Feedback</h3>
+            <span style="font-size: 0.85rem; color: var(--text-secondary);" id="feedback-summary-text"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rating</th>
+                  <th>Comment</th>
+                  <th>Assistant Excerpt</th>
+                  <th>Session</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="feedback-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Knowledge Base Management -->
+      <div id="tab-knowledge" class="tab-pane hidden">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+              <input type="text" id="kb-search" class="form-control" style="width: 240px;" placeholder="Search articles..." />
+              <select id="kb-category-filter" class="form-control" style="width: 160px;">
+                <option value="">All Categories</option>
+                <option value="account">Account</option>
+                <option value="billing">Billing</option>
+                <option value="technical">Technical</option>
+                <option value="general">General</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-sm" id="add-article-btn">+ Add Article</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Tags</th>
+                  <th>Status</th>
+                  <th>Updated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="kb-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Escalation Management -->
+      <div id="tab-escalations" class="tab-pane hidden">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Human Support Escalation Queue</h3>
+            <select id="escalation-status-filter" class="form-control" style="width: 170px;">
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="in_review">In Review</option>
+              <option value="resolved">Resolved</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ticket</th>
+                  <th>Reason &amp; Trigger Message</th>
+                  <th>Confidence</th>
+                  <th>Status</th>
+                  <th>Admin Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="escalations-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Conversation Logs -->
+      <div id="tab-conversations" class="tab-pane hidden">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>Conversation Logs</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Session ID</th>
+                  <th>First Topic</th>
+                  <th>Status</th>
+                  <th>Messages</th>
+                  <th>Last Updated</th>
+                  <th>Transcript</th>
+                </tr>
+              </thead>
+              <tbody id="conversations-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- KB Article Create/Edit Modal -->
+  <div class="modal-backdrop" id="kb-modal">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h3 id="kb-modal-title">Add Knowledge Article</h3>
+        <button class="btn btn-secondary btn-sm" id="kb-modal-close">Close</button>
+      </div>
+      <div class="error-banner hidden" id="kb-modal-error"></div>
+      <form id="kb-form">
+        <input type="hidden" id="kb-edit-id" />
+        <div class="form-group">
+          <label for="kb-title">Title</label>
+          <input type="text" id="kb-title" class="form-control" required minlength="3" />
+        </div>
+        <div class="form-group">
+          <label for="kb-category">Category</label>
+          <select id="kb-category" class="form-control" required>
+            <option value="account">account</option>
+            <option value="billing">billing</option>
+            <option value="technical">technical</option>
+            <option value="general">general</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="kb-tags">Tags (comma-separated)</label>
+          <input type="text" id="kb-tags" class="form-control" placeholder="e.g., billing, refund, invoice" />
+        </div>
+        <div class="form-group">
+          <label for="kb-content">Markdown Content</label>
+          <textarea id="kb-content" class="form-control" required minlength="10"></textarea>
+        </div>
+        <div class="form-group" style="display: flex; align-items: center; gap: 0.5rem;">
+          <input type="checkbox" id="kb-active" checked />
+          <label for="kb-active" style="margin: 0;">Active (indexed in ChromaDB)</label>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 0.6rem;">
+          <button type="button" class="btn btn-secondary" id="kb-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="kb-save-btn">Save Article</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Conversation Transcript Modal -->
+  <div class="modal-backdrop" id="transcript-modal">
+    <div class="modal-card">
+      <div class="panel-header">
+        <h3 id="transcript-modal-title">Conversation Transcript</h3>
+        <button class="btn btn-secondary btn-sm" id="transcript-modal-close">Close</button>
+      </div>
+      <div id="transcript-body" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
